@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+/* Small global defaults to keep the UI clean and readable. */
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background-color: #f8fafc;
+  color: #1f2937;
+}

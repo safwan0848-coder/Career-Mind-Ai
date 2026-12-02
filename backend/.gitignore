@@ -1,0 +1,19 @@
+# Python files created when code runs
+__pycache__/
+*.py[cod]
+
+# Local database and environment files
+db.sqlite3
+*.sqlite3
+.env
+
+# Virtual environments
+.venv/
+venv/
+
+# Output of "python manage.py collectstatic" (not needed in Phase 1)
+staticfiles/
+
+# Editor folders
+.idea/
+.vscode/
