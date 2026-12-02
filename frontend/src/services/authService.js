@@ -18,17 +18,20 @@ export function removeToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
-// Build headers for API requests. If a token exists, include it.
-function getAuthHeaders(includeJson = false) {
+// Build headers for API requests.
+// Public auth endpoints (register/login) must not send an old token.
+function getAuthHeaders(includeJson = false, includeAuth = true) {
   const headers = {};
 
   if (includeJson) {
     headers["Content-Type"] = "application/json";
   }
 
-  const token = getToken();
-  if (token) {
-    headers["Authorization"] = "Token " + token;
+  if (includeAuth) {
+    const token = getToken();
+    if (token) {
+      headers["Authorization"] = "Token " + token;
+    }
   }
 
   return headers;
@@ -36,26 +39,29 @@ function getAuthHeaders(includeJson = false) {
 
 // Helper to read JSON safely and return useful errors.
 async function handleResponse(response) {
-  let data = {};
+  let data = null;
 
   try {
     data = await response.json();
   } catch (error) {
-    data = {};
+    data = null;
   }
 
   if (!response.ok) {
-    // Pass backend error data to the calling component.
-    throw data;
+    // Keep valid backend error fields, but never expose HTML or stack traces.
+    if (data && typeof data === "object") {
+      throw data;
+    }
+    throw new Error("The server returned an unexpected response. Please try again.");
   }
 
-  return data;
+  return data || {};
 }
 
 export async function registerUser(formData) {
   const response = await fetch("/api/accounts/register/", {
     method: "POST",
-    headers: getAuthHeaders(true),
+    headers: getAuthHeaders(true, false),
     body: JSON.stringify(formData),
   });
 
@@ -65,7 +71,7 @@ export async function registerUser(formData) {
 export async function loginUser(formData) {
   const response = await fetch("/api/accounts/login/", {
     method: "POST",
-    headers: getAuthHeaders(true),
+    headers: getAuthHeaders(true, false),
     body: JSON.stringify(formData),
   });
 

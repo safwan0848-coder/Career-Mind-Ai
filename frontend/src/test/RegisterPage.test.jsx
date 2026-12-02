@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { vi } from "vitest";
 import RegisterPage from "../pages/RegisterPage";
 
@@ -35,13 +35,18 @@ function fillValidForm() {
   });
 }
 
+function LoginStub() {
+  const location = useLocation();
+  return <div>Login Page {location.state?.message}</div>;
+}
+
 function renderRegisterPage(onLogin = vi.fn()) {
   return render(
     <MemoryRouter initialEntries={["/register"]}>
       <Routes>
         <Route path="/register" element={<RegisterPage onLogin={onLogin} />} />
         <Route path="/dashboard" element={<div>Dashboard Page</div>} />
-        <Route path="/login" element={<div>Login Page</div>} />
+        <Route path="/login" element={<LoginStub />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -157,6 +162,32 @@ describe("RegisterPage", () => {
       ),
     ).toBeInTheDocument();
     expect(mockLoginUser).not.toHaveBeenCalled();
+  });
+
+  test("shows safe backend detail errors instead of a generic failure", async () => {
+    mockRegisterUser.mockRejectedValue({ detail: "Invalid token." });
+    renderRegisterPage();
+    fillValidForm();
+
+    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+
+    expect(await screen.findByText("Invalid token.")).toBeInTheDocument();
+    expect(screen.queryByText(/Registration failed/)).not.toBeInTheDocument();
+  });
+
+  test("auto-login failure does not display a registration failure", async () => {
+    mockRegisterUser.mockResolvedValue({ message: "Account created successfully." });
+    mockLoginUser.mockRejectedValue(new Error("Auto-login unavailable"));
+    renderRegisterPage();
+
+    fillValidForm();
+    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+
+    expect(
+      await screen.findByText(/Account created successfully. Please log in./),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Registration failed/)).not.toBeInTheDocument();
+    expect(mockSaveToken).not.toHaveBeenCalled();
   });
 
   test("successful registration updates authentication state and enters the app", async () => {

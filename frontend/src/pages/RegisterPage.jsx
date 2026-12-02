@@ -20,7 +20,8 @@ function normalizeRegistrationError(errorData) {
       }
     });
 
-    const generalMessage = errorData.general || errorData.non_field_errors;
+    const generalMessage =
+      errorData.general || errorData.non_field_errors || errorData.detail || errorData.error;
     if (generalMessage) {
       normalized.general = Array.isArray(generalMessage)
         ? generalMessage.join(" ")
