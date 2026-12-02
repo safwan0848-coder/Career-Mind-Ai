@@ -25,3 +25,7 @@ dist-ssr/
 .idea/
 .vscode/
 *.swp
+
+# Private uploaded resume files
+private_media/
+backend/private_media/

@@ -39,6 +39,12 @@ function Navbar({ user, onLogout }) {
               >
                 Dashboard
               </NavLink>
+              <NavLink
+                to="/resumes"
+                className={({ isActive }) => getLinkClass(isActive)}
+              >
+                Resumes
+              </NavLink>
               <button
                 type="button"
                 onClick={handleLogoutClick}
