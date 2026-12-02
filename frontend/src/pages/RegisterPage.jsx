@@ -1,8 +1,41 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { registerUser } from "../services/authService";
+import { loginUser, registerUser, saveToken } from "../services/authService";
 
-function RegisterPage() {
+// Turn any thrown value into errors the form can display safely.
+function normalizeRegistrationError(errorData) {
+  if (errorData instanceof Error) {
+    return {
+      general: "Unable to connect to the server. Please check your connection and try again.",
+    };
+  }
+
+  if (errorData && typeof errorData === "object" && !Array.isArray(errorData)) {
+    const normalized = {};
+    const fieldNames = ["username", "email", "password", "confirm_password"];
+
+    fieldNames.forEach((fieldName) => {
+      if (errorData[fieldName]) {
+        normalized[fieldName] = errorData[fieldName];
+      }
+    });
+
+    const generalMessage = errorData.general || errorData.non_field_errors;
+    if (generalMessage) {
+      normalized.general = Array.isArray(generalMessage)
+        ? generalMessage.join(" ")
+        : String(generalMessage);
+    }
+
+    if (Object.keys(normalized).length > 0) {
+      return normalized;
+    }
+  }
+
+  return { general: "Registration failed. Please try again." };
+}
+
+function RegisterPage({ onLogin = () => {} }) {
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
@@ -32,6 +65,10 @@ function RegisterPage() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+
+    // Guard against a second submit while the first one is still running.
+    if (isSubmitting) return;
+
     setErrors({});
 
     // Simple frontend check before calling the API.
@@ -45,20 +82,34 @@ function RegisterPage() {
       return;
     }
 
+    if (formData.password !== formData.confirm_password) {
+      setErrors({ confirm_password: "Passwords do not match." });
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
       await registerUser(formData);
-      // After registration, go to login page and show a success message.
-      navigate("/login", {
-        state: { message: "Account created successfully. Please log in." },
-      });
-    } catch (errorData) {
-      if (errorData && typeof errorData === "object") {
-        setErrors(errorData);
-      } else {
-        setErrors({ general: "Something went wrong. Please try again." });
+
+      // Use the existing login flow so the new account is signed in immediately.
+      try {
+        const loginData = await loginUser({
+          username: formData.username,
+          password: formData.password,
+        });
+        saveToken(loginData.token);
+        onLogin(loginData.user);
+        navigate("/dashboard", { replace: true });
+      } catch (loginError) {
+        // The account exists, but auto-login failed. Send the user to Login.
+        navigate("/login", {
+          replace: true,
+          state: { message: "Account created successfully. Please log in." },
+        });
       }
+    } catch (errorData) {
+      setErrors(normalizeRegistrationError(errorData));
     } finally {
       setIsSubmitting(false);
     }

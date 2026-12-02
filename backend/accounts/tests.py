@@ -77,6 +77,74 @@ class AccountsApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("password", response.data)
 
+    def test_register_missing_required_fields(self):
+        response = self.client.post("/api/accounts/register/", {}, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        for field in ["username", "email", "password", "confirm_password"]:
+            self.assertIn(field, response.data)
+        self.assertFalse(User.objects.filter(username="safwan").exists())
+
+    def test_register_invalid_email(self):
+        data = {
+            "username": "safwan",
+            "email": "not-an-email",
+            "password": "StrongPassword123",
+            "confirm_password": "StrongPassword123",
+        }
+        response = self.client.post("/api/accounts/register/", data, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("email", response.data)
+        self.assertFalse(User.objects.filter(username="safwan").exists())
+
+    def test_register_hashes_password(self):
+        data = {
+            "username": "safwan",
+            "email": "safwan@example.com",
+            "password": "StrongPassword123",
+            "confirm_password": "StrongPassword123",
+        }
+        response = self.client.post("/api/accounts/register/", data, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        user = User.objects.get(username="safwan")
+        self.assertNotEqual(user.password, "StrongPassword123")
+        self.assertTrue(user.check_password("StrongPassword123"))
+
+    def test_register_response_structure(self):
+        data = {
+            "username": "safwan",
+            "email": "safwan@example.com",
+            "password": "StrongPassword123",
+            "confirm_password": "StrongPassword123",
+        }
+        response = self.client.post("/api/accounts/register/", data, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["message"], "Account created successfully.")
+        self.assertIn("user", response.data)
+        self.assertIn("id", response.data["user"])
+        self.assertEqual(response.data["user"]["username"], "safwan")
+        self.assertEqual(response.data["user"]["email"], "safwan@example.com")
+        self.assertNotIn("password", response.data["user"])
+        self.assertNotIn("confirm_password", response.data["user"])
+        self.assertNotIn("token", response.data)
+
+    def test_register_is_anonymous(self):
+        self.client.credentials()
+        data = {
+            "username": "anonymoussignup",
+            "email": "anonymoussignup@example.com",
+            "password": "StrongPassword123",
+            "confirm_password": "StrongPassword123",
+        }
+
+        response = self.client.post("/api/accounts/register/", data, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(User.objects.filter(username="anonymoussignup").exists())
+
     def test_login_valid_credentials(self):
         data = {"username": "existinguser", "password": "StrongPassword123"}
         response = self.client.post("/api/accounts/login/", data, format="json")

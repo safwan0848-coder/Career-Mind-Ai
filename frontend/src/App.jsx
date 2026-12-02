@@ -71,7 +71,13 @@ function App() {
 
             <Route
               path="/register"
-              element={user ? <Navigate to="/dashboard" replace /> : <RegisterPage />}
+              element={
+                user ? (
+                  <Navigate to="/dashboard" replace />
+                ) : (
+                  <RegisterPage onLogin={handleLogin} />
+                )
+              }
             />
 
             <Route
