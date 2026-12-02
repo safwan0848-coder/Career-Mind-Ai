@@ -7,6 +7,7 @@ import HomePage from "./pages/HomePage";
 import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import ResumePage from "./pages/ResumePage";
 import { getToken, getUserProfile, logoutUser, removeToken } from "./services/authService";
 
 function App() {
@@ -78,6 +79,15 @@ function App() {
               element={
                 <ProtectedRoute user={user} isLoadingAuth={isLoadingAuth}>
                   <DashboardPage user={user} onLogout={handleLogout} />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/resumes"
+              element={
+                <ProtectedRoute user={user} isLoadingAuth={isLoadingAuth}>
+                  <ResumePage />
                 </ProtectedRoute>
               }
             />

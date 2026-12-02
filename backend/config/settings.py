@@ -46,9 +46,10 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework.authtoken",
     "corsheaders",
-    # Project apps (kept from earlier setup; they can be used later)
+    # Project apps
     "accounts",
     "core",
+    "resumes",
 ]
 
 # ---------------------------------------------------------------------------
@@ -136,6 +137,10 @@ USE_TZ = True
 # ---------------------------------------------------------------------------
 
 STATIC_URL = "static/"
+
+# Private file storage for uploaded resumes.
+# This folder is NOT served publicly by Django URLs.
+MEDIA_ROOT = BASE_DIR / "private_media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
